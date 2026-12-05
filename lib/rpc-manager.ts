@@ -10,14 +10,13 @@ import type { RpcTransport } from "./omp/rpc-transport";
 import { SubagentStreamLimiter } from "./subagent-stream";
 import { cacheSessionPath } from "./session-reader";
 import { allowFileRoot } from "./file-access";
-import { loadWebServerSettings } from "./web-settings";
+import { loadWebServerSettings, readAgentMessagesUnaskedFromDisk } from "./web-settings";
 import {
   AGENT_TOOL_DEFINITIONS,
   AGENT_TOOL_NAMES,
   AgentToolGuard,
   executeAgentTool,
   type AgentToolContext,
-  type AgentToolDeliverInput,
   type AgentToolDeliverResult,
   type AgentToolSessionOps,
 } from "./agent-tools";
@@ -3648,17 +3647,15 @@ function getAgentToolGuard(): AgentToolGuard {
 }
 
 /** omp's command for each agent-tool delivery; the `Record` makes a new delivery fail to compile until it is mapped. */
-const DELIVERY_COMMAND: Record<AgentToolDeliverInput["delivery"], string> = { prompt: "prompt", steer: "steer", followUp: "follow_up" };
+const DELIVERY_COMMAND: Record<AgentToolDeliverResult["delivery"], string> = { prompt: "prompt", steer: "steer", followUp: "follow_up" };
 
 /**
  * Real session operations behind lib/agent-tools executeAgentTool.
  * Reuses the existing spawn/resume and message-send paths (startRpcSession,
- * wrapper.send) instead of a second session engine. Delivery rules, kept
- * explicit because omp's commands do not all make sense in every state:
- * - prompt: only when the target is idle (starts a new turn);
- * - steer: only when the target is running (steers that turn);
- * - followUp: any state (queues behind a running turn, or starts one
- *   when idle — omp owns the queue, as with the UI's follow-ups).
+ * wrapper.send) instead of a second session engine. Delivery follows the
+ * target's state: prompt when it is idle (starts a new turn), steer when it
+ * runs (steers that turn), follow-up while it waits on an ask (a steer would
+ * abort the ask).
  * A waited delivery registers its turn-end waiter BEFORE sending, then
  * reads the turn's final text with get_last_assistant_text.
  */
@@ -3679,6 +3676,8 @@ function createAgentToolOps(source: AgentToolContext, replaying: boolean): Agent
     },
 
     listHosts: hosts,
+
+    messagesUnasked: readAgentMessagesUnaskedFromDisk,
 
     async createSession(input, authorize) {
       const authorizeHost = (host: Host) => {
@@ -3773,23 +3772,12 @@ function createAgentToolOps(source: AgentToolContext, replaying: boolean): Agent
       }
       const target = wrapper;
       // A steer would interrupt the target's open ask: it goes as a follow-up, which the result reports.
-      let delivery = input.delivery;
+      let delivery: AgentToolDeliverResult["delivery"] = "prompt";
       const send = async () => {
-        const wasRunning = target.isRunning();
-        if (input.delivery === "prompt" && wasRunning) {
-          throw new Error("Target session is running; use delivery \"steer\" or \"followUp\" for a running target.");
-        }
-        if (input.delivery === "steer" && !wasRunning) {
-          throw new Error("Target session is not running; use delivery \"prompt\" to start a turn.");
-        }
-        if (delivery === "steer" && target.isAwaitingAsk()) delivery = "followUp";
-        const terminalEndsNeeded = delivery === "followUp" && wasRunning ? 2 : 1;
-        const waiter = input.wait ? target.waitForTurnEnd(input.waitTimeoutMs, terminalEndsNeeded) : null;
-        await target.send({
-          type: DELIVERY_COMMAND[delivery],
-          message: input.message,
-          clientMessageId: input.clientMessageId,
-        }, { origin: input.origin });
+        delivery = !target.isRunning() ? "prompt" : target.isAwaitingAsk() ? "followUp" : "steer";
+        const waiter = input.wait ? target.waitForTurnEnd(input.waitTimeoutMs, delivery === "followUp" ? 2 : 1) : null;
+        const { message, origin } = input.attribute(delivery);
+        await target.send({ type: DELIVERY_COMMAND[delivery], message, clientMessageId: input.clientMessageId }, { origin });
         return { waiter }; // Boxed: the lease ends at delivery, not at the turn's end.
       };
       const { waiter } = cold ? await wrapper.withPendingCommand(send, true) : await send();
