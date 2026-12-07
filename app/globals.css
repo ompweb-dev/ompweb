@@ -998,6 +998,7 @@ pre, code {
   font-size: 13px;
   /* Let intrinsic column sizing preserve words and numbers; wide tables scroll. */
   word-break: normal;
+  overflow-wrap: normal;
 }
 .markdown-body th, .markdown-body td {
   border: 0;

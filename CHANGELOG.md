@@ -13,7 +13,7 @@ All notable changes to **omp-web** (`@kahme247/ompweb`) are documented in this f
 
 ### Fixed
 
-- **Markdown tables no longer split words and prices across lines.** Table columns preserve normal word boundaries instead of inheriting the chat's emergency word-breaking rule. Descriptions still wrap at spaces, and tables wider than the message use their existing horizontal scrollbar.
+- **Markdown tables preserve normal word boundaries.** Table columns no longer inherit emergency word-breaking or overflow-wrapping rules from their containing views. Descriptions and prices containing ordinary spaces (such as `1 500`) can still wrap at those spaces, and tables wider than the message use their existing horizontal scrollbar.
 
 ## [v0.8.0] - 2026-12-02
 
