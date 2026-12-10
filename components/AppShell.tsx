@@ -1379,7 +1379,8 @@ export function AppShell({ appName }: { appName: string }) {
       setSidebarOpen(false);
       if (!subagentId) requestAnimationFrame(() => chatInputRef.current?.focus());
     }
-    if (!isRestore && selectedSession && sameSessionTarget(session, selectedSession)) {
+    // A move within the same host keeps the session ID but still needs to reopen the chat.
+    if (!isRestore && selectedSession && session.cwd === selectedSession.cwd && sameSessionTarget(session, selectedSession)) {
       if (childId !== subagentId) {
         setActiveTopPanel(null);
         router.replace(sessionNavigationUrl(session, subagentId));

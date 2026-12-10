@@ -30,6 +30,9 @@ import {
   SidebarPortalMenu,
 } from "./SessionSidebar-chrome";
 
+/** Drag data of a session row; readable only on drop, so a drop target checks the type alone while dragging. */
+const SESSION_MOVE_DRAG_TYPE = "application/x-ompweb-session-move";
+type DraggedSession = Pick<SessionInfo, "id" | "hostId" | "cwd" | "projectRoot">;
 /** A row's host, named beside it where the list mixes hosts: its name, its status while not online and, while its link is down, why it cannot be used. */
 export interface HostNodeLabel {
   label: string;
@@ -157,6 +160,8 @@ interface ProjectRowProps {
   onUpdatePresentation: (project: ManagedProject, updates: { alias?: string | null; sortOrder?: number | null; launchConfig?: ProjectLaunchConfig | null }) => Promise<void>;
   onDragProjectChange: (project: ManagedProject | null) => void;
   onDropProject: (project: ManagedProject) => void;
+  /** Set when a session dragged here can move into this workspace. */
+  onDropSession?: (session: DraggedSession, project: ManagedProject) => void;
   onMoveProject: (project: ManagedProject, delta: -1 | 1) => void;
   /** A sort is active: show the pin toggle; only pinned rows reorder by hand. */
   pinnable: boolean;
@@ -202,6 +207,7 @@ function ProjectRow({
   onUpdatePresentation,
   onDragProjectChange,
   onDropProject,
+  onDropSession,
   onMoveProject,
   pinnable,
   onTogglePin,
@@ -226,6 +232,7 @@ function ProjectRow({
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
+  const [sessionDropActive, setSessionDropActive] = useState(false);
   const [aliasEditing, setAliasEditing] = useState(false);
   const [aliasValue, setAliasValue] = useState("");
   const aliasInputRef = useRef<HTMLInputElement>(null);
@@ -258,7 +265,30 @@ function ProjectRow({
     : tree;
 
   return (
-    <section className="sidebar-project" data-active={isActive ? "true" : "false"} style={{ marginBottom: 12, opacity: node?.unavailableReason ? 0.55 : 1 }}>
+    <section
+      className="sidebar-project"
+      data-active={isActive ? "true" : "false"}
+      onDragOver={onDropSession ? (event) => {
+        if (!event.dataTransfer.types.includes(SESSION_MOVE_DRAG_TYPE)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        setSessionDropActive(true);
+      } : undefined}
+      onDragLeave={(event) => { if (leftDropTarget(event)) setSessionDropActive(false); }}
+      onDrop={onDropSession ? (event) => {
+        const data = event.dataTransfer.getData(SESSION_MOVE_DRAG_TYPE);
+        setSessionDropActive(false);
+        if (!data) return;
+        event.preventDefault();
+        onDropSession(JSON.parse(data) as DraggedSession, project);
+      } : undefined}
+      style={{
+        marginBottom: 12,
+        opacity: node?.unavailableReason ? 0.55 : 1,
+        borderRadius: "var(--radius-control)",
+        ...(sessionDropActive ? DROP_TARGET_OUTLINE : {}),
+      }}
+    >
       {node?.unavailableReason && <span id={reasonId} className="sr-only">{node.unavailableReason}</span>}
       <ConfirmDialog
         open={confirmRemove}
@@ -1154,6 +1184,16 @@ const SessionItem = memo(function SessionItem({
   return (
     <>
     <div
+      draggable={!renaming && !confirmDelete && !deleting}
+      onDragStart={(event) => {
+        const dragged: DraggedSession = { id: session.id, hostId: session.hostId, cwd: session.cwd, projectRoot: session.projectRoot };
+        event.dataTransfer.setData(SESSION_MOVE_DRAG_TYPE, JSON.stringify(dragged));
+        if (dragEnabled) event.dataTransfer.setData(SESSION_DRAG_TYPE, session.id);
+        event.dataTransfer.effectAllowed = "move";
+        setActionMenuOpen(false);
+        setDragging(true);
+      }}
+      onDragEnd={() => setDragging(false)}
       className="session-item-row"
       onContextMenu={(event) => {
         if (renaming || confirmDelete || deleting) return;
@@ -1163,14 +1203,6 @@ const SessionItem = memo(function SessionItem({
         setActionMenuOpen(true);
       }}
  onClick={confirmDelete || renaming ? undefined : onClick}
-      draggable={dragEnabled && !renaming && !deleting}
-      onDragStart={dragEnabled ? (event) => {
-        event.dataTransfer.setData(SESSION_DRAG_TYPE, session.id);
-        event.dataTransfer.effectAllowed = "move";
-        setActionMenuOpen(false);
-        setDragging(true);
-      } : undefined}
-      onDragEnd={dragEnabled ? () => setDragging(false) : undefined}
       onDragOver={onSessionDrop ? (event) => {
         if (dragging || !isSessionDrag(event)) return;
         event.preventDefault();
@@ -1360,5 +1392,6 @@ export {
   ProjectRow,
   SessionItem,
   SessionTreeItem,
+  type DraggedSession,
   type ProjectRowProps,
 };
