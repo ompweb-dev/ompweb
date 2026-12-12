@@ -20,6 +20,10 @@ All notable changes to **omp-web** (`@kahme247/ompweb`) are documented in this f
 - **New sessions use the default model you just saved.** Saving OMP model roles now restarts the utility process that reports the default model, so a new session preselects the saved default right away instead of keeping the previous one until that process idled out (#602).
 - **Messages from other sessions reach a running session right away.** `send_to_session` steers the target's running turn instead of failing or waiting behind it until the turn ends; an idle target starts a new turn with the message.
 
+### Fixed
+
+- **Markdown tables preserve normal word boundaries.** Table columns no longer inherit emergency word-breaking or overflow-wrapping rules from their containing views. Descriptions and prices containing ordinary spaces (such as `1 500`) can still wrap at those spaces, and tables wider than the message use their existing horizontal scrollbar.
+
 ## [v0.8.0] - 2026-12-02
 
 ### Added
