@@ -17,6 +17,7 @@ All notable changes to **omp-web** (`@kahme247/ompweb`) are documented in this f
 
 ### Fixed
 
+- **New sessions use the default model you just saved.** Saving OMP model roles now restarts the utility process that reports the default model, so a new session preselects the saved default right away instead of keeping the previous one until that process idled out (#602).
 - **Messages from other sessions reach a running session right away.** `send_to_session` steers the target's running turn instead of failing or waiting behind it until the turn ends; an idle target starts a new turn with the message.
 
 ## [v0.8.0] - 2026-12-02
