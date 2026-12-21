@@ -127,3 +127,35 @@ test("a failed fallback save restores the confirmed chain", async (t) => {
   assert.equal(screen.queryByText("openai-codex/gpt-5.6-sol:high"), null);
   assert.ok(screen.getByText("No explicit chain. OMP uses the default chain when available."));
 });
+
+test("the provider editor toggles discovery and switches its type", async () => {
+  const { ProviderDetail } = await import("./ModelsConfig.tsx");
+  let provider = { baseUrl: "https://gw.example.com/v1", api: "openai-completions", apiKey: "sk-KEY" };
+  const { rerender } = render(createElement(ProviderDetail, {
+    name: "gateway",
+    provider,
+    onChange: (p) => { provider = p; },
+    onRename: () => {},
+    onDelete: () => {},
+  }));
+  const user = userEvent.setup();
+
+  const toggle = screen.getByRole("checkbox", { name: "Auto-discover models from the endpoint (discovery)" });
+  assert.equal(toggle.checked, false);
+  await user.click(toggle);
+  assert.deepEqual(provider.discovery, { type: "openai-models-list" });
+
+  rerender(createElement(ProviderDetail, {
+    name: "gateway",
+    provider,
+    onChange: (p) => { provider = p; },
+    onRename: () => {},
+    onDelete: () => {},
+  }));
+  await user.click(await screen.findByRole("combobox", { name: "Discovery type" }));
+  await user.click(await screen.findByRole("option", { name: "ollama" }));
+  assert.deepEqual(provider.discovery, { type: "ollama" });
+
+  await user.click(screen.getByRole("checkbox", { name: "Auto-discover models from the endpoint (discovery)" }));
+  assert.equal(provider.discovery, undefined);
+});

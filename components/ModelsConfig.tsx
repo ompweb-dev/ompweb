@@ -29,6 +29,7 @@ import {
   API_OPTIONS,
   COMPOSER_MODELS_STORAGE_KEY,
   COST_LABEL_KEYS,
+  DISCOVERY_TYPE_OPTIONS,
   ENDPOINT_PRESETS,
   LEVEL_COLORS,
   THINKING_LEVELS,
@@ -73,7 +74,7 @@ export { providerInitials } from "./ModelsConfig-types";
 // ── Provider detail ───────────────────────────────────────────────────────────
 
 
-function ProviderDetail({ name, provider, onChange, onRename, onDelete }: {
+export function ProviderDetail({ name, provider, onChange, onRename, onDelete }: {
   name: string; provider: ProviderEntry;
   onChange: (p: ProviderEntry) => void; onRename: (n: string) => void; onDelete: () => void;
 }) {
@@ -268,6 +269,29 @@ function ProviderDetail({ name, provider, onChange, onRename, onDelete }: {
             placeholder={t("modelsConfig.inheritNone")}
           />
         </FormField>
+
+        <FormCheck
+          label={t("modelsConfig.autoDiscoverModels")}
+          checked={Boolean(provider.discovery)}
+          onChange={(v) => set("discovery", v ? { type: "openai-models-list" } : undefined)}
+        />
+        {provider.discovery && (
+          <>
+            <FormField label={t("modelsConfig.discoveryType")} hint={<CodeText text={t("modelsConfig.discoveryHint")} />}>
+              <FormSelect
+                value={provider.discovery.type}
+                onChange={(v) => set("discovery", { ...provider.discovery, type: v })}
+                options={DISCOVERY_TYPE_OPTIONS}
+                required
+              />
+            </FormField>
+            {(provider.models?.length ?? 0) > 0 && (
+              <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.5 }}>
+                {t("modelsConfig.discoveryStaticNote")}
+              </div>
+            )}
+          </>
+        )}
       </FieldGroup>
 
       {/* Danger Zone */}
@@ -1924,7 +1948,11 @@ export function ModelsConfig({ onClose, onSelectTab, onSaved, embedded = false, 
                               </div>
                             ) : (
                               <div style={{ fontSize: 11.5, color: "var(--text-dim)", paddingTop: 4, borderTop: "1px solid var(--border)" }}>
-                                {runtimeModelsLoading ? t("modelsConfig.loadingRuntimeModels") : <>No models configured or discovered. Click &quot;Add Model&quot; or &quot;Catalog&quot; above to configure models.</>}
+                                {runtimeModelsLoading
+                                  ? t("modelsConfig.loadingRuntimeModels")
+                                  : pData.discovery
+                                    ? t("modelsConfig.discoveryPending")
+                                    : <>No models configured or discovered. Click &quot;Add Model&quot; or &quot;Catalog&quot; above to configure models.</>}
                               </div>
                             )}
                           </div>

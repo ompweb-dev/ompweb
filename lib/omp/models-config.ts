@@ -35,6 +35,26 @@ export interface ModelDefinition {
   [key: string]: unknown;
 }
 
+/** omp's allowed discovery.type values (docs/models.md "Allowed auth/discovery values"). */
+export const DISCOVERY_TYPES = [
+  "openai-models-list",
+  "ollama",
+  "llama.cpp",
+  "lm-studio",
+  "litellm",
+  "openrouter",
+  "proxy",
+  "apple-foundation-models",
+] as const;
+
+export interface ProviderDiscoveryConfig {
+  type: string;
+  timeoutMs?: number;
+  injectV1?: boolean;
+  advertisedReasoning?: boolean;
+  [key: string]: unknown;
+}
+
 export interface ProviderConfig {
   baseUrl?: string;
   apiKey?: string;
@@ -44,6 +64,7 @@ export interface ProviderConfig {
   compat?: Record<string, unknown>;
   models?: ModelDefinition[];
   modelOverrides?: Record<string, unknown>;
+  discovery?: ProviderDiscoveryConfig;
   [key: string]: unknown;
 }
 
@@ -68,6 +89,20 @@ export function validateModelsConfig(config: ModelsFileConfig): void {
       }
       if (!provider.apiKey && (provider.auth ?? "apiKey") !== "none") {
         throw new Error(`Provider ${providerName}: "apiKey" is required when defining custom models unless auth is "none".`);
+      }
+    }
+    // omp's discovery schema (docs/models.md "Allowed auth/discovery values"):
+    // a known type, provider-level api except for proxy, and a positive timeout.
+    if (provider.discovery !== undefined) {
+      const discovery = provider.discovery;
+      if (!isRecord(discovery) || typeof discovery.type !== "string" || !(DISCOVERY_TYPES as readonly string[]).includes(discovery.type)) {
+        throw new Error(`Provider ${providerName}: "discovery.type" must be one of ${DISCOVERY_TYPES.join(", ")}.`);
+      }
+      if (discovery.type !== "proxy" && !provider.api) {
+        throw new Error(`Provider ${providerName}: "discovery" requires a provider-level "api" (except discovery.type "proxy").`);
+      }
+      if (discovery.timeoutMs !== undefined && (typeof discovery.timeoutMs !== "number" || !Number.isFinite(discovery.timeoutMs) || discovery.timeoutMs <= 0)) {
+        throw new Error(`Provider ${providerName}: "discovery.timeoutMs" must be a positive number.`);
       }
     }
     // A value that merely CONTAINS the masked placeholder is a corrupted

@@ -55,6 +55,13 @@ export interface ModelEntry {
   compat?: Record<string, unknown>;
 }
 
+export interface ProviderDiscovery {
+  type: string;
+  timeoutMs?: number;
+  injectV1?: boolean;
+  advertisedReasoning?: boolean;
+}
+
 export interface ProviderEntry {
   baseUrl?: string;
   api?: string;
@@ -64,6 +71,7 @@ export interface ProviderEntry {
   compat?: Record<string, unknown>;
   models?: ModelEntry[];
   modelOverrides?: Record<string, unknown>;
+  discovery?: ProviderDiscovery;
 }
 
 export interface ModelsFileData {
@@ -121,6 +129,17 @@ export const API_OPTIONS = [
   "google-generative-ai",
   "google-gemini-cli",
   "google-vertex",
+] as const;
+// omp's allowed discovery.type values (docs/models.md "Allowed auth/discovery values").
+export const DISCOVERY_TYPE_OPTIONS = [
+  "openai-models-list",
+  "ollama",
+  "llama.cpp",
+  "lm-studio",
+  "litellm",
+  "openrouter",
+  "proxy",
+  "apple-foundation-models",
 ] as const;
 export const hoverRow = (selected: boolean) => ({
   onMouseEnter: (e: React.MouseEvent<HTMLElement>) => { if (!selected) e.currentTarget.style.background = "var(--bg-hover)"; },
