@@ -1817,14 +1817,27 @@ export function ModelsConfig({ onClose, onSelectTab, onSaved, embedded = false, 
                         Custom endpoints, local Ollama / vLLM models, or reverse proxies defined in <code style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)" }}>~/.omp/agent/models.yml</code>.
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={addCustomProvider}
-                      className="settings-back"
-                      style={{ background: "var(--accent-strong)", color: "var(--on-accent)", border: "1px solid var(--accent-strong)", fontWeight: 600, padding: "6px 14px", flexShrink: 0 }}
-                    >
-                      <Plus size={14} aria-hidden="true" /> Add Provider
-                    </button>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        onClick={() => void loadRuntimeModels()}
+                        disabled={runtimeModelsLoading}
+                        title={t("modelsConfig.refreshRuntimeModels")}
+                        aria-label={t("modelsConfig.refreshRuntimeModels")}
+                        className="settings-back"
+                        style={{ padding: "6px 8px", border: "1px solid var(--border)", background: "var(--bg)", color: "var(--text-muted)", cursor: runtimeModelsLoading ? "wait" : "pointer" }}
+                      >
+                        <RefreshCw size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={addCustomProvider}
+                        className="settings-back"
+                        style={{ background: "var(--accent-strong)", color: "var(--on-accent)", border: "1px solid var(--accent-strong)", fontWeight: 600, padding: "6px 14px" }}
+                      >
+                        <Plus size={14} aria-hidden="true" /> Add Provider
+                      </button>
+                    </div>
                   </div>
 
                   {providers.length === 0 ? (
