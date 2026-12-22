@@ -27,6 +27,11 @@ function nonEmptyString(value: unknown): string | undefined {
 }
 function normalizeWindowId(scope: Record<string, unknown>, window: Record<string, unknown>): ProviderUsageWindowId | undefined {
   const windowId = nonEmptyString(scope.windowId);
+  // Kimi Code monthly windows: omp reports them as limit_month_total /
+  // limit_month_code with no durationMs. Show the total as the monthly bar;
+  // the coding-only counter is dropped so it never competes with it.
+  if (windowId === "limit_month_total") return "monthly";
+  if (windowId === "limit_month_code") return undefined;
   if (windowId === "5h" || windowId === "7d" || windowId === "monthly" || windowId === "30d" || windowId === "daily") {
     if (windowId === "30d") return "monthly";
     if (windowId === "daily") return "5h";
