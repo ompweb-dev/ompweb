@@ -6,6 +6,9 @@ All notable changes to **omp-web** (`@kahme247/ompweb`) are documented in this f
 
 ## [Unreleased]
 
+### Fixed
+- **Kimi Code monthly usage shows in PROVIDER USAGE.** omp reports Kimi's monthly windows as `limit_month_total` / `limit_month_code` with no `durationMs`, so `normalizeWindowId` silently dropped both and the panel showed only the 5-hour bar. The total counter now renders as the monthly bar; the coding-only counter stays hidden so it never competes with it (#623).
+
 ## [v0.9.0] - 2026-12-21
 
 ### Added
