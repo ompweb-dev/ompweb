@@ -428,7 +428,7 @@ export function runHostDaemon(options: DaemonOptions): HostDaemon {
     try {
       const result = await runOp(link, op, args);
       if (op === "open" && isRecord(result) && typeof result.ch === "string") opened = result.ch;
-      const media = (op === "readMedia" || op === "readFileChunk") && isRecord(result) && result.ok === true && result.value instanceof Uint8Array ? result.value : null;
+      const media = (op === "readMedia" || op === "readFileChunk" || op === "readSessionPack") && isRecord(result) && result.ok === true && result.value instanceof Uint8Array ? result.value : null;
       if (media && media.byteLength > LINK_LIMITS.blobBytes) throw new HostOpError(413, "result_too_large", "The result is too large for the host link");
       link.result(id, result, { session, key: opened, media });
       if (opened) { channelsChanged(opened); channels.release(link, opened); }
@@ -475,9 +475,57 @@ export function runHostDaemon(options: DaemonOptions): HostDaemon {
         if (typeof args.id !== "string") throw new HostOpError(400, "invalid_request", "Invalid session id");
         const result = await channels.mutateSession<unknown>(args.id, (id, liveIds) => op === "deleteSession"
           ? sessionOps.deleteSession(id, [...new Set([...(Array.isArray(args.liveSessionIds) ? args.liveSessionIds.filter((value): value is string => typeof value === "string") : []), ...liveIds])])
-          : sessionOps.archiveSession(id));
+          : sessionOps.archiveSession(id), { moveTransfer: typeof args.moveTransfer === "string" ? args.moveTransfer : undefined });
         if (!(isRecord(result) && result.ok === false)) sessionsChanged();
         return result;
+      }
+      // omp writes a live session's file: refuse a running session instead of stopping it; an idle child stops first.
+      case "packSession": {
+        if (typeof args.id !== "string") throw new HostOpError(400, "invalid_request", "Invalid session id");
+        const drops = channels.linkDrops(link);
+        return channels.mutateSession<unknown>(args.id, async (id) => {
+          const packed = await sessionOps.packSession(id);
+          if (!packed.ok || channels.reserveMove(link, id, packed.value.transfer, drops)) return packed;
+          await sessionOps.discardSessionPack(packed.value.transfer);
+          return { ok: false, status: 409, code: "move_reservation_lost", error: "This session could not be held for the move; start the move again" };
+        }, { refuseRunning: true });
+      }
+      case "finishSessionMove": {
+        if (typeof args.id !== "string") throw new HostOpError(400, "invalid_request", "Invalid session id");
+        const transfer = typeof args.transfer === "string" ? args.transfer : "";
+        try {
+          const result = await channels.mutateSession<unknown>(
+            args.id,
+            (id) => sessionOps.finishSessionMove(id, args.transfer as string, args.to as string),
+            { refuseRunning: true, moveTransfer: transfer },
+          );
+          if (!(isRecord(result) && result.ok === false)) sessionsChanged();
+          return result;
+        } finally {
+          channels.releaseMove(transfer);
+        }
+      }
+      case "unpackSession": {
+        const { id, transfer } = args;
+        if (typeof id !== "string" || !isValidSessionId(id) || typeof transfer !== "string") throw new HostOpError(400, "invalid_request", "Invalid session transfer");
+        const drops = channels.linkDrops(link);
+        if (!channels.reserveMove(link, id, transfer, drops)) throw new HostOpError(409, "session_busy", "This session could not be held for the move; start the move again");
+        let arrived: string | null = null;
+        try {
+          const result = await sessionOps.unpackSession(transfer, args.cwd as string, args.move as Parameters<typeof sessionOps.unpackSession>[2], id);
+          if (result.ok) { arrived = result.value.sessionId; sessionsChanged(); }
+          return result;
+        } finally {
+          channels.releaseMove(transfer);
+          if (arrived && isRecord(args.move) && args.move.from !== null) channels.reserveMove(link, arrived, transfer, drops);
+        }
+      }
+      case "discardSessionPack": {
+        try {
+          return await sessionOps.discardSessionPack(args.transfer as string);
+        } finally {
+          if (typeof args.transfer === "string") channels.releaseMove(args.transfer);
+        }
       }
       case "sessionFileExists": return localHost.sessionFileExists(sessionsPath(args.path));
       case "invalidateSessionLists": invalidateWorkspaceRoots(); localHost.invalidateSessionLists(args.path === undefined ? undefined : sessionsPath(args.path)); sessionsChanged(); return;
@@ -522,6 +570,10 @@ export function runHostDaemon(options: DaemonOptions): HostDaemon {
         else throw new HostOpError(400, "invalid_request", "Invalid cluster configuration request");
         return { state: config.state(), owned: config.holds(link.login.url) };
       default: {
+        if (op === "renameSessionFile" && typeof args.id === "string" && channels.isMoving(args.id)) {
+          throw new HostOpError(409, "session_busy", "This session is currently being moved");
+        }
+        if ((op === "readSessionPack" || op === "writeSessionPack") && typeof args.transfer === "string") channels.refreshMove(args.transfer);
         const run = sessionOps[op] as (...params: unknown[]) => Promise<unknown>;
         const result = await run.apply(sessionOps, SESSION_OP_PARAMS[op].map(name => args[name]));
         if (op === "listSessions") return (result as SessionInfo[]).map(session => {
@@ -529,7 +581,7 @@ export function runHostDaemon(options: DaemonOptions): HostDaemon {
           return scheduledPrompt ? { ...session, scheduledPrompt } : session;
         });
         if (op === "addProject" || op === "updateProject" || op === "hideProject") invalidateWorkspaceRoots();
-        if (["renameSessionFile", "deleteSession", "archiveSession", "restoreArchive"].includes(op) && !(isRecord(result) && result.ok === false)) sessionsChanged();
+        if (["renameSessionFile", "deleteSession", "archiveSession", "restoreArchive", "unpackSession"].includes(op) && !(isRecord(result) && result.ok === false)) sessionsChanged();
         return result;
       }
     }

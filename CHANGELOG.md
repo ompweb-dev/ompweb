@@ -6,6 +6,9 @@ All notable changes to **omp-web** (`@kahme247/ompweb`) are documented in this f
 
 ## [Unreleased]
 
+### Added
+- **Move sessions by drag and drop.** Drag a session onto another workspace in the sidebar, on the same host or another one. The session is told where it came from: host, working directory, home directory and operating system. A copy left on another host is archived there. If that fails, the new copy is removed again and the move fails; if removing it fails too, the move is reported as incomplete.
+
 ## [v0.9.0] - 2026-12-21
 
 ### Added
