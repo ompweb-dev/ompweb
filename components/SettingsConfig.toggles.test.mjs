@@ -42,6 +42,22 @@ function fakeSettings(t, get) {
   return puts;
 }
 
+test("sidebar preferences are independent and do not write server settings", async (t) => {
+  const puts = fakeSettings(t, () => Response.json({}));
+  const changes = [];
+  const { container } = render(createElement(SettingsConfig, {
+    ...settingsProps, activeTab: "general",
+    hostResourcesVisible: true, onHostResourcesVisibleChange: value => changes.push(["resources", value]),
+    hideTabsWithSidebar: false, onHideTabsWithSidebarChange: value => changes.push(["tabs", value]),
+  }));
+  await settle();
+  for (const name of ["Host resources", "Hide tabs when the sidebar is open"]) {
+    fireEvent.click(within(container).getByRole("switch", { name }));
+  }
+  assert.deepEqual(changes, [["resources", false], ["tabs", true]]);
+  assert.equal(puts.length, 0);
+});
+
 // Two overlapping PUTs can resolve out of order and leave the UI showing the
 // opposite of the server value — for the agent-tools toggle, a security
 // boundary. Each switch must take no second change until its save lands.

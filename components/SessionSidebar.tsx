@@ -99,6 +99,7 @@ interface Props extends SubagentRowsProps {
   /** Host the open add-workspace picker is for (this machine when absent). */
   addProjectHostId?: string;
   setAddProjectOpen: (open: boolean, hostId?: string) => void;
+  hostResourcesVisible?: boolean;
   /** Shows the provider usage bar above Settings; toggle lives in Settings. */
   usageVisible?: boolean;
   /** Opens the app settings (pinned sidebar footer row). */
@@ -149,7 +150,7 @@ function loadCollapsedHosts(): Set<string> {
   }
 }
 
-export const SessionSidebar = memo(function SessionSidebar({ selectedSessionId, subagent, onSelectSubagent, optimisticSession, onSelectSession, onNewSession, initialSessionId, initialSessionHostId, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, selectedHostId: selectedHostIdProp, selectedLogicalProjectKey, onCwdChange, onWorkspaceOptionsChange, onWorktreeContextChange, addProjectOpen, addProjectHostId = LOCAL_HOST_ID, setAddProjectOpen, usageVisible = true, onOpenSettings, onOpenArchive, navigation, updateAvailable, settingsOpen = false, onClose, onSearchQueryChange, onOpenSearchMatch }: Props) {
+export const SessionSidebar = memo(function SessionSidebar({ selectedSessionId, subagent, onSelectSubagent, optimisticSession, onSelectSession, onNewSession, initialSessionId, initialSessionHostId, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, selectedHostId: selectedHostIdProp, selectedLogicalProjectKey, onCwdChange, onWorkspaceOptionsChange, onWorktreeContextChange, addProjectOpen, addProjectHostId = LOCAL_HOST_ID, setAddProjectOpen, hostResourcesVisible = true, usageVisible = true, onOpenSettings, onOpenArchive, navigation, updateAvailable, settingsOpen = false, onClose, onSearchQueryChange, onOpenSearchMatch }: Props) {
   const subagentRows = useMemo(() => ({ subagent, onSelectSubagent }), [subagent, onSelectSubagent]);
   const viewedSessionId = subagent ? null : selectedSessionId;
   const { t } = useI18n();
@@ -2095,7 +2096,7 @@ export const SessionSidebar = memo(function SessionSidebar({ selectedSessionId, 
         </div>
 
       {/* Provider usage bar — pinned above Settings */}
-      <HostResourcesBar />
+      {hostResourcesVisible && <HostResourcesBar />}
       {usageVisible && <ProviderUsageBar />}
       {/* Pinned footer: Settings */}
       <div style={{ borderTop: "1px solid var(--border)", flexShrink: 0 }}>
