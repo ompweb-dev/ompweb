@@ -47,6 +47,8 @@ test("nextThemePreference toggles custom dark themes to light and custom light t
   assert.equal(nextThemePreference("tokyo-night"), "light");
   assert.equal(nextThemePreference("catppuccin-latte"), "dark");
   assert.equal(nextThemePreference("one-light"), "dark");
+  assert.equal(nextThemePreference("minimal-light"), "dark");
+  assert.equal(nextThemePreference("minimal"), "light");
 });
 
 test("each theme's browser chrome color is its CSS --bg-panel, the top bar's color", async () => {

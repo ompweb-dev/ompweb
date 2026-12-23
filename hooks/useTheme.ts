@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { manifestHref, THEME_COLOR_COOKIE } from "@/lib/manifest-theme";
 
-export type LightTheme = "light" | "one-light" | "catppuccin-latte" | "rose-pine-dawn";
+export type LightTheme = "light" | "minimal-light" | "one-light" | "catppuccin-latte" | "rose-pine-dawn";
 export type DarkTheme =
   | "dark"
+  | "minimal"
   | "omp"
   | "dracula"
   | "harbor"
@@ -31,6 +32,7 @@ export type ThemeDefinition = {
 
 export const LIGHT_THEMES: ReadonlyArray<ThemeDefinition> = [
   { id: "light", name: "Light (default)", mode: "light", bg: "#FAF9F6", panel: "#F2F0EA", accent: "#B03E22" },
+  { id: "minimal-light", name: "Minimal Light", mode: "light", bg: "#FFFFFF", panel: "#FAFAFA", accent: "#265FA4" },
   { id: "one-light", name: "One Light", mode: "light", bg: "#FAFAFA", panel: "#F0F0F0", accent: "#2F65D9" },
   { id: "catppuccin-latte", name: "Catppuccin Latte", mode: "light", bg: "#EFF1F5", panel: "#E6E9EF", accent: "#1E66F5" },
   { id: "rose-pine-dawn", name: "Rosé Pine Dawn", mode: "light", bg: "#FAF4ED", panel: "#FFFAF3", accent: "#286983" },
@@ -39,6 +41,7 @@ export const LIGHT_THEMES: ReadonlyArray<ThemeDefinition> = [
 export const DARK_THEMES: ReadonlyArray<ThemeDefinition> = [
   { id: "omp", name: "OMP Midnight", mode: "dark", bg: "#000000", panel: "#0A0A0C", accent: "#EC5BAB" },
   { id: "dark", name: "Dark", mode: "dark", bg: "#1B1916", panel: "#231F1B", accent: "#E07B54" },
+  { id: "minimal", name: "Minimal", mode: "dark", bg: "#151619", panel: "#1B1D21", accent: "#A4BFFF" },
   { id: "dracula", name: "Dracula", mode: "dark", bg: "#282A36", panel: "#21222C", accent: "#FF79C6" },
   { id: "harbor", name: "Harbor", mode: "dark", bg: "#1B1B1B", panel: "#242424", accent: "#E75A50" },
   { id: "one-dark-pro", name: "One Dark Pro", mode: "dark", bg: "#282C34", panel: "#21252B", accent: "#61AFEF" },
@@ -52,15 +55,17 @@ export const DARK_THEMES: ReadonlyArray<ThemeDefinition> = [
 export const ALL_THEMES: ReadonlyArray<ThemeDefinition> = [...LIGHT_THEMES, ...DARK_THEMES];
 
 export function isDarkTheme(theme: Theme): boolean {
-  return theme !== "light" && theme !== "one-light" && theme !== "catppuccin-latte" && theme !== "rose-pine-dawn";
+  return theme !== "light" && theme !== "minimal-light" && theme !== "one-light" && theme !== "catppuccin-latte" && theme !== "rose-pine-dawn";
 }
 
 const VALID_PREFERENCES: Record<string, true> = {
   light: true,
+  "minimal-light": true,
   "one-light": true,
   "catppuccin-latte": true,
   "rose-pine-dawn": true,
   dark: true,
+  minimal: true,
   omp: true,
   dracula: true,
   harbor: true,

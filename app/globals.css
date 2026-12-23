@@ -356,6 +356,57 @@ html.theme-dark {
   --overlay-backdrop: color-mix(in srgb, var(--text) 24%, transparent);
 }
 
+/* Minimal: neutral surfaces with color reserved for actions and status. */
+html[data-theme="minimal-light"], html.theme-minimal-light {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --bg-panel: #FAFAFA;
+  --bg-hover: #F1F1F2;
+  --bg-selected: #E9E9EA;
+  --border: #E6E6E8;
+  --text: #18191B;
+  --text-muted: #505258;
+  --text-dim: #606268;
+  --accent: #265FA4;
+  --accent-strong: #1D4D8A;
+  --accent-hover: #204F89;
+  --user-bg: #F3F4F6;
+  --tool-bg: #F6F6F7;
+  --bg-subtle: rgba(24,25,27,0.04);
+  --status-error: #AC3036;
+  --status-success: #216C44;
+  --status-warning: #855300;
+  --status-modified: #795121;
+  --status-renamed: #265FA4;
+  --on-accent: #FFFFFF;
+  --overlay-backdrop: color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+html[data-theme="minimal"], html.theme-minimal {
+  color-scheme: dark;
+  --bg: #151619;
+  --bg-panel: #1B1D21;
+  --bg-hover: #26282D;
+  --bg-selected: #31343B;
+  --border: #35383F;
+  --text: #F0F1F3;
+  --text-muted: #C0C3CA;
+  --text-dim: #A7ABB5;
+  --accent: #A4BFFF;
+  --accent-strong: #B5CCFF;
+  --accent-hover: #C5D7FF;
+  --user-bg: #25282F;
+  --tool-bg: #202227;
+  --bg-subtle: rgba(240,241,243,0.05);
+  --status-error: #FF9799;
+  --status-success: #8DD4AB;
+  --status-warning: #EDC17A;
+  --status-modified: #E1B18C;
+  --status-renamed: #A4BFFF;
+  --on-accent: #151619;
+  --overlay-backdrop: rgba(0,0,0,0.5);
+}
+
 /* One Light palette. */
 html[data-theme="one-light"], html.theme-one-light {
   color-scheme: light;
@@ -703,6 +754,62 @@ html.dark {
   --shadow-card: 0 1px 2px rgba(0,0,0,0.35), 0 0 0 1px rgba(235,225,210,0.03);
   --shadow-pop: 0 2px 8px rgba(0,0,0,0.45), 0 0 0 1px rgba(235,225,210,0.04);
   --shadow-modal: 0 8px 32px rgba(0,0,0,0.55), 0 0 0 1px rgba(235,225,210,0.05);
+}
+
+/* Keep both Minimal variants on the bundled UI face. Leave chat size,
+   touch targets, sidebar width and the visibility of panels to the user. */
+html:is(.theme-minimal-light, .theme-minimal) {
+  --font-serif: "Symbols Nerd Font Mono", var(--font-geist), system-ui, sans-serif;
+  --chat-column-max-width: 768px;
+  --shadow-card: 0 0 transparent;
+
+  & .shell-topbar-breadcrumb,
+  & .shell-metric-pill:not(:hover) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  & .shell-topbar-breadcrumb { font-size: 14px; }
+  & .sidebar-new-session {
+    justify-content: flex-start !important;
+    padding-inline: 8px;
+    font-size: 13.5px !important;
+    font-weight: 450 !important;
+  }
+  & .sidebar-new-session:not(:hover) { background: var(--bg) !important; }
+  & .sidebar-new-session > svg { color: inherit !important; }
+  & .sidebar-project-identity > span:first-of-type,
+  & .session-item-button > span:first-child,
+  & .sidebar-settings-row > span:last-of-type {
+    font-family: inherit !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 20px !important;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & .sidebar-new-session { height: 30px !important; }
+    & .session-item-row { min-height: 32px; }
+  }
+  & .chat-input-shell { --radius-card: 22px; }
+  /* Let sent messages grow with their content instead of scrolling inside a single line. */
+  & .chat-message-card[data-selection-scope="message"] { max-height: none !important; }
+  & .message-overflow-toggle { display: none; }
+  & .markdown-body > :is(h1, h2, h3, h4) {
+    font-weight: 550;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  & .markdown-body > :is(p, ol, ul, .markdown-code-block):not(:last-child) {
+    margin-block-end: 16px;
+  }
+  & .markdown-body li::marker { color: var(--text); }
+  & .markdown-code-block {
+    border-radius: 12px;
+    background: var(--tool-bg);
+    box-shadow: none;
+  }
+  & .markdown-code-header { background: var(--tool-bg); }
+  & .markdown-code-lang { font: 400 13px var(--font-geist), system-ui, sans-serif; }
 }
 
 /* Chat font size scaling tokens — kept in base layer so html[data-...] attribute selectors survive Tailwind's content scan. */
