@@ -1,8 +1,17 @@
 "use client";
 
+import { isReplyBlock } from "@/lib/message-display";
 import type { AgentMessage, BashExecutionMessage, ToolResultMessage } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
 import { MessageView } from "./MessageView";
+
+/** Only compact transient activity. The committed transcript still owns Process details. */
+export function liveReplyOnly(message: Partial<AgentMessage> | null) {
+  if (message?.role !== "assistant" || message.errorMessage || !message.content) return message;
+  const content = message.content.filter(isReplyBlock);
+  if (!content.length) return null;
+  return content.length === message.content.length ? message : { ...message, content };
+}
 
 /** What `ChatLiveTail` needs from `ChatWindow`: the not-yet-committed end of the running turn. */
 export interface ChatLiveTailProps {

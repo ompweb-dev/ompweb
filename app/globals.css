@@ -4071,6 +4071,18 @@ html[data-touch-targets="accessible"] .right-panel-toolbar {
 
 /* Collapsible "Process details" row: quiet when collapsed, subtle hover,
    small chevron that flips when expanded. */
+.process-details-scroll {
+  height: min(12em, 32dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-block: 4px 8px;
+  padding-inline: 8px;
+  border-inline-start: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.5;
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+}
 .process-details-toggle {
   display: inline-flex;
   align-items: center;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Layers } from "lucide-react";
 import type { AgentMessage, AssistantContentBlock, AssistantMessage } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
@@ -20,6 +20,8 @@ export interface TranscriptGroupRowContext {
   renderMessage: RenderMessage;
   /** Render every message of the turn as its own row, nothing folded (the running turn with tool activity shown). */
   flat: boolean;
+  compact?: boolean;
+  liveStatus?: string | null;
   messageRefs: React.RefObject<(HTMLDivElement | null)[]>;
   visibleRefIndexByMessage: Map<number, number>;
 }
@@ -34,12 +36,45 @@ function withAssistantBlocks(
   return next;
 }
 
-function ProcessDetailsGroup({ messageCount, toolCallCount, turnStats, children }: { messageCount: number; toolCallCount: number; turnStats?: TurnStats | null; children: () => ReactNode }) {
+interface ProcessDetailsProps {
+  messageCount: number;
+  toolCallCount: number;
+  turnStats?: TurnStats | null;
+  compact?: boolean;
+  liveStatus?: string | null;
+  children: () => ReactNode;
+}
+
+function CompactDetails({ liveStatus, messageCount, children }: Pick<ProcessDetailsProps, "liveStatus" | "messageCount" | "children">) {
+  const panel = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  // Reveal the panel above the composer on open, not on subsequent updates.
+  useEffect(() => { panel.current?.scrollIntoView?.({ block: "nearest" }); }, []);
+  useEffect(() => {
+    const el = panel.current;
+    if (el && liveStatus && follow.current) el.scrollTop = el.scrollHeight;
+  }, [liveStatus, messageCount]);
+  return (
+    <div
+      className="process-details-scroll"
+      ref={panel}
+      tabIndex={0}
+      onScroll={({ currentTarget: el }) => {
+        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 16;
+      }}
+    >
+      {children()}
+      {liveStatus && <div className="text-text-muted">{liveStatus}</div>}
+    </div>
+  );
+}
+
+export function ProcessDetailsGroup({ messageCount, toolCallCount, turnStats, compact, liveStatus, children }: ProcessDetailsProps) {
   const { t, tn } = useI18n();
   const [expanded, setExpanded] = useState(false);
-  // A finished turn folds to one summary row ("Completed N steps · M tool
-  // calls"); the final reply stays expanded above it. Live turns stay flat.
-  const parts = [tn("chatWindow.completedSteps", messageCount)];
+  const parts: string[] = [];
+  if (liveStatus) parts.push(liveStatus);
+  if (messageCount) parts.push(tn("chatWindow.completedSteps", messageCount));
   if (toolCallCount > 0) parts.push(tn("chatWindow.toolCallCount", toolCallCount));
   // First slice of #392: the turn's duration and token totals ride on the
   // same summary line. Either part is omitted when its data is unavailable,
@@ -79,15 +114,17 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, turnStats, children 
             transition: "transform var(--dur-fast) var(--ease-out-warm)",
           }}
         />
-        <span className="process-details-label">
+        <span className="process-details-label" aria-live={liveStatus ? "polite" : undefined}>
           {parts.join(" · ")}
         </span>
       </button>
-      {expanded && (
+      {expanded && (compact ? (
+        <CompactDetails liveStatus={liveStatus} messageCount={messageCount}>{children}</CompactDetails>
+      ) : (
         <div style={{ marginTop: 3 }}>
           {children()}
         </div>
-      )}
+      ))}
     </div>
   );
 }
@@ -108,7 +145,7 @@ export function renderActivityPieces(messages: AgentMessage[], pieces: ActivityP
 }
 
 /** Render one user turn as keyed transcript entries for `CommittedTranscript`'s row list. */
-export function renderTranscriptGroupRow(row: TranscriptGroupRow, { messages, renderMessage, flat, messageRefs, visibleRefIndexByMessage }: TranscriptGroupRowContext): ReactNode[] {
+export function renderTranscriptGroupRow(row: TranscriptGroupRow, { messages, renderMessage, flat, compact, liveStatus, messageRefs, visibleRefIndexByMessage }: TranscriptGroupRowContext): ReactNode[] {
   const { userIndex: userIdx, endIndex: endIdx, segments } = row;
   const rendered: ReactNode[] = [];
 
@@ -128,6 +165,7 @@ export function renderTranscriptGroupRow(row: TranscriptGroupRow, { messages, re
   const turnStats = summarizeTurnStats(messages, userIdx, endIdx);
   // A message split across segments keeps its navigation ref on the first one.
   const attached = new Set<number>();
+  const liveSegment = liveStatus ? segments.findLastIndex((segment) => segment.kind === "activity") : -1;
   segments.forEach((segment, segmentIdx) => {
     if (segment.kind === "text") {
       const msg = messages[segment.index] as AssistantMessage;
@@ -154,7 +192,13 @@ export function renderTranscriptGroupRow(row: TranscriptGroupRow, { messages, re
         key={`activity-${userIdx}-${segmentIdx}`}
         ref={refIdx === undefined ? undefined : (el) => { messageRefs.current[refIdx] = el; }}
       >
-        <ProcessDetailsGroup messageCount={segment.stepCount} toolCallCount={segment.toolCallCount} turnStats={turnStats}>
+        <ProcessDetailsGroup
+          messageCount={segment.stepCount}
+          toolCallCount={segment.toolCallCount}
+          turnStats={turnStats}
+          compact={compact}
+          liveStatus={segmentIdx === liveSegment ? liveStatus : null}
+        >
           {() => renderActivityPieces(messages, segment.pieces, renderMessage)}
         </ProcessDetailsGroup>
       </div>,

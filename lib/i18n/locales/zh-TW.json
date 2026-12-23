@@ -1617,6 +1617,8 @@
   "settingsConfig.interfaceBehaviorDesc": "控制介面呈現、通知音效與執行提交模式。",
   "settingsConfig.keepToolCallsCollapsed": "保持工具呼叫收合",
   "settingsConfig.keepToolCallsCollapsedDesc": "工具執行時僅顯示精簡標題。",
+  "settingsConfig.compactProcessDetails": "精簡的處理詳情",
+  "settingsConfig.compactProcessDetailsDesc": "在收合的步驟列顯示即時狀態。展開後可在固定高度的面板中捲動查看活動。",
   "settingsConfig.hideToolActivity": "工作時隱藏工具活動",
   "settingsConfig.hideToolActivityDesc": "將執行中輪次的工具呼叫收攏為單一「處理程序詳細資料」列，如同已完成輪次的收攏方式。展開該列可檢視每次呼叫及其結果。",
   "settingsConfig.showToolCallsUnfolded": "在「處理程序詳細資料」外顯示工具呼叫",

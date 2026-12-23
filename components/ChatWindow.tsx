@@ -8,8 +8,8 @@ import { translate, useI18n } from "@/lib/i18n";
 import { collectToolResults, isGroupAnchor, planTranscriptRows, type TranscriptRow } from "@/lib/chat-transcript-plan";
 import { isReplyBlock } from "@/lib/message-display";
 import { resolveForkTargets } from "@/lib/chat-fork";
-import { renderTranscriptGroupRow, type RenderMessage } from "./ChatWindow-transcript-group-row";
-import { ChatLiveTail } from "./ChatWindow-live-tail";
+import { ProcessDetailsGroup, renderTranscriptGroupRow, type RenderMessage } from "./ChatWindow-transcript-group-row";
+import { ChatLiveTail, liveReplyOnly } from "./ChatWindow-live-tail";
 import { HeldMessageView, MessageView } from "./MessageView";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import { ExtensionDialog } from "./ExtensionDialog";
@@ -69,6 +69,7 @@ interface Props {
   toolCallsDefaultCollapsed?: boolean;
   /** UI `hideToolActivity`: fold a running turn's tool calls into one row. */
   hideToolActivity?: boolean;
+  compactProcessDetails?: boolean;
   /** UI `neverFoldActivity`: render every turn flat, no Process details rows. */
   neverFoldActivity?: boolean;
   /** UI `showToolCallsUnfolded`: tool call rows stay out of Process details. */
@@ -218,6 +219,8 @@ export function OmpRuntimeVersion() {
 }
 
 interface CommittedTranscriptProps {
+  compactProcessDetails: boolean;
+  liveStatus: string | null;
   messages: AgentMessage[];
   entryIds: string[];
   conversationMeta: { toolResultsMap: Map<string, ToolResultMessage>; lastAnchorIdx: number; visibleRefIndexByMessage: Map<number, number> };
@@ -263,6 +266,7 @@ interface CommittedTranscriptProps {
  * grouping/splitting work at display-frame cadence.
  */
 const CommittedTranscript = memo(function CommittedTranscript({
+  compactProcessDetails, liveStatus,
   messages, entryIds, conversationMeta, messageRefs, isStreaming, sessionBusy, isCompacting, externalRunActive, isNew, forkingEntryId, editingEntryId,
   handleFork, handleEdit, modelNames, messageCwd, onOpenFile, sessionId,
   toolCallsDefaultCollapsed, hideToolActivity, neverFoldActivity, showToolCallsUnfolded, expandThinkingByDefault, hideThinkingBlock, visibleCount, nearBottom, sentinelRef, handleLoadMoreClick,
@@ -377,6 +381,11 @@ const CommittedTranscript = memo(function CommittedTranscript({
     return { startIndex: anchored, hasMore: anchored > 0 };
   }, [rows.length, visibleCount, nearBottom]);
 
+  // An external run can start before its new prompt reaches the transcript.
+  // Don't put its status on a previous turn that ended in a final answer.
+  const tail = messages.at(-1);
+  const lastRow = rows.at(-1);
+  const liveGroup = lastRow?.kind === "group" && !(tail?.role === "assistant" && tail.stopReason === "stop");
   const rendered: ReactNode[] = [];
   for (let rowIdx = startIndex; rowIdx < rows.length; rowIdx++) {
     const row = rows[rowIdx];
@@ -384,7 +393,21 @@ const CommittedTranscript = memo(function CommittedTranscript({
       rendered.push(renderMessage(row.index));
       continue;
     }
-    rendered.push(...renderTranscriptGroupRow(row, { messages, renderMessage, flat: rendersFlat(row), messageRefs, visibleRefIndexByMessage }));
+    rendered.push(...renderTranscriptGroupRow(row, {
+      messages, renderMessage, flat: rendersFlat(row), messageRefs, visibleRefIndexByMessage,
+      compact: compactProcessDetails, liveStatus: liveGroup && row === lastRow ? liveStatus : null,
+    }));
+  }
+  if (liveStatus && !liveGroup) {
+    // Reuse the first activity segment's key so opening it survives the first saved step.
+    const anchor = lastRow?.kind === "group" ? messages.length : lastAnchorIdx;
+    rendered.push(
+      <div key={`activity-${anchor}-0`}>
+        <ProcessDetailsGroup compact liveStatus={liveStatus} messageCount={0} toolCallCount={0}>
+          {() => null}
+        </ProcessDetailsGroup>
+      </div>,
+    );
   }
   return (
     <>
@@ -403,7 +426,7 @@ const CommittedTranscript = memo(function CommittedTranscript({
   );
 });
 
-export function ChatWindow({ session, selectedSubagentId, onSelectSubagent, onSubagentsChange, newSessionCwd, newSessionHostId, newSessionCreationId, newSessionPoolId, newSessionProjectId, newSessionInitialization, onNewSessionInitialization, hostStatus: channelHostStatus, hostLabel, newSessionWorkspace, toolCallsDefaultCollapsed = true, hideToolActivity = true, neverFoldActivity = false, showToolCallsUnfolded = false, expandThinkingByDefault = false, hideThinkingBlock = false, advisorDefault = false, onAgentEnd, onSessionCreated, onSessionForked, onSessionMoved, modelsRefreshKey, chatInputRef, sessionInfoContainer, onBranchDataChange, onSystemPromptChange, onSystemPromptLoaderChange, onSessionStatsChange, onSessionStatsPanelOpen, onProviderUsageContextChange, onGenerationSpeedChange, onOpenFile: onOpenWorkspaceFile, onOpenUrl, onOpenProviders, searchQuery = "", searchTarget = null, onSearchTargetHandled }: Props) {
+export function ChatWindow({ session, selectedSubagentId, onSelectSubagent, onSubagentsChange, newSessionCwd, newSessionHostId, newSessionCreationId, newSessionPoolId, newSessionProjectId, newSessionInitialization, onNewSessionInitialization, hostStatus: channelHostStatus, hostLabel, newSessionWorkspace, toolCallsDefaultCollapsed = true, hideToolActivity = true, compactProcessDetails = false, neverFoldActivity = false, showToolCallsUnfolded = false, expandThinkingByDefault = false, hideThinkingBlock = false, advisorDefault = false, onAgentEnd, onSessionCreated, onSessionForked, onSessionMoved, modelsRefreshKey, chatInputRef, sessionInfoContainer, onBranchDataChange, onSystemPromptChange, onSystemPromptLoaderChange, onSessionStatsChange, onSessionStatsPanelOpen, onProviderUsageContextChange, onGenerationSpeedChange, onOpenFile: onOpenWorkspaceFile, onOpenUrl, onOpenProviders, searchQuery = "", searchTarget = null, onSearchTargetHandled }: Props) {
   const { t, tn } = useI18n();
   const fileSource = useMemo<WorkspaceFileSource>(() => ({
     hostId: session?.hostId ?? newSessionHostId ?? "local",
@@ -1012,13 +1035,23 @@ export function ChatWindow({ session, selectedSubagentId, onSelectSubagent, onSu
     /* Focus the textarea after React commits the visibility change */
     requestAnimationFrame(() => composerRef.current?.focus());
   }, [composerRef]);
+  const compactLiveTail = compactProcessDetails && agentRunning && !composerMinimized
+    && hideToolActivity && toolCallsDefaultCollapsed
+    && !neverFoldActivity && !showToolCallsUnfolded && !expandThinkingByDefault;
   const composerStatusText = useMemo(() => {
     if (bashRunning && !pendingBash) {
       return t("chatWindow.runningCommand");
     }
-    if (isCompacting || (agentRunning && !streamState.streamingMessage && pendingToolHeaders.length === 0)) {
+    if (compactLiveTail || isCompacting || (agentRunning && !streamState.streamingMessage && pendingToolHeaders.length === 0)) {
+      let label = phaseLabel(agentPhase);
+      const message = streamState.streamingMessage;
+      if (compactLiveTail && !agentPhase && message?.role === "assistant") {
+        const last = message.content?.at(-1);
+        if (last?.type === "toolCall" && last.toolName) label = `${t("appShell.generating")} · ${last.toolName}`;
+        else if (message.content?.some(isReplyBlock)) label = t("appShell.generating");
+      }
       return [
-        phaseLabel(agentPhase),
+        label,
         activeSubagentCount > 0 ? tn("chatWindow.subagentCount", activeSubagentCount) : null,
         isCompacting ? t("chatWindow.compactingContext") : null,
         currentTodoPhase
@@ -1031,7 +1064,7 @@ export function ChatWindow({ session, selectedSubagentId, onSelectSubagent, onSu
       ].filter(Boolean).join(" · ");
     }
     return null;
-  }, [bashRunning, pendingBash, isCompacting, agentRunning, streamState.streamingMessage, pendingToolHeaders.length, agentPhase, activeSubagentCount, currentTodoPhase, t, tn]);
+  }, [bashRunning, pendingBash, compactLiveTail, isCompacting, agentRunning, streamState.streamingMessage, pendingToolHeaders.length, agentPhase, activeSubagentCount, currentTodoPhase, t, tn]);
 
   // omp's ask tool uses formDialog whenever the UI has one; askDialog is its per-question fallback.
   // Like omp's TUI, which swaps its editor for the ask, nothing is sent while either is open:
@@ -1129,7 +1162,7 @@ export function ChatWindow({ session, selectedSubagentId, onSelectSubagent, onSu
          accept Escape-to-minimize in the fresh-chat branch where there is
          nothing to collapse. */
       onMinimize={isEmptyNew ? undefined : handleMinimize}
-      statusText={hasStatusHostRow ? null : composerStatusText}
+      statusText={compactLiveTail || hasStatusHostRow ? null : composerStatusText}
       onOpenProviders={onOpenProviders}
     />
   );
@@ -1354,6 +1387,8 @@ export function ChatWindow({ session, selectedSubagentId, onSelectSubagent, onSu
               </div>
             )}
             <CommittedTranscript
+              compactProcessDetails={compactProcessDetails}
+              liveStatus={compactLiveTail ? composerStatusText : null}
               messages={messages}
               entryIds={entryIds}
               conversationMeta={conversationMetaWithLive}
@@ -1383,10 +1418,10 @@ export function ChatWindow({ session, selectedSubagentId, onSelectSubagent, onSu
               handleLoadMoreClick={handleLoadMoreClick}
             />
             <ChatLiveTail
-              streamingMessage={streamState.streamingMessage}
+              streamingMessage={compactLiveTail ? liveReplyOnly(streamState.streamingMessage) : streamState.streamingMessage}
               isStreaming={streamState.isStreaming}
               liveTokensPerSecond={streamState.isStreaming ? tokensPerSecond : undefined}
-              pendingToolHeaders={pendingToolHeaders}
+              pendingToolHeaders={compactLiveTail ? [] : pendingToolHeaders}
               deferredBash={deferredBash}
               pendingBash={pendingBash}
               toolResults={toolResultsWithLive}
@@ -1498,7 +1533,7 @@ export function ChatWindow({ session, selectedSubagentId, onSelectSubagent, onSu
               subagents={subagents}
               onSelectSubagent={openSubagent}
               btw={btwPanel}
-              liveStatus={composerStatusText}
+              liveStatus={compactLiveTail ? null : composerStatusText}
             />
             <ExtensionWidgets widgets={belowEditorWidgets} />
           </div>

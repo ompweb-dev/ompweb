@@ -1632,6 +1632,8 @@
   "settingsConfig.interfaceBehaviorDesc": "Ovládá vzhled rozhraní, zvuky oznámení a způsob odesílání úloh.",
   "settingsConfig.keepToolCallsCollapsed": "Ponechat volání nástrojů sbalená",
   "settingsConfig.keepToolCallsCollapsedDesc": "Během práce nástrojů zobrazovat pouze kompaktní záhlaví.",
+  "settingsConfig.compactProcessDetails": "Kompaktní podrobnosti procesu",
+  "settingsConfig.compactProcessDetailsDesc": "Zobrazí aktuální stav v řádku se sbalenými kroky. Po rozbalení lze procházet aktivitu v panelu s pevnou výškou.",
   "settingsConfig.hideToolActivity": "Skrýt aktivitu nástrojů během práce",
   "settingsConfig.hideToolActivityDesc": "Sloučit volání nástrojů probíhajícího tahu do jednoho řádku Podrobnosti procesu, stejně jako u dokončeného tahu. Rozbalením řádku zobrazíte jednotlivá volání a jejich výsledky.",
   "settingsConfig.showToolCallsUnfolded": "Zobrazovat volání nástrojů mimo Podrobnosti procesu",

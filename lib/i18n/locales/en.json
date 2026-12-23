@@ -1617,6 +1617,8 @@
   "settingsConfig.interfaceBehaviorDesc": "Controls interface presentation, notification sounds, and execution submission mode.",
   "settingsConfig.keepToolCallsCollapsed": "Keep tool calls collapsed",
   "settingsConfig.keepToolCallsCollapsedDesc": "Show only compact headers while tools execute.",
+  "settingsConfig.compactProcessDetails": "Compact process details",
+  "settingsConfig.compactProcessDetailsDesc": "Show live status in the folded steps row. Expand it to scroll through activity in a fixed-height panel.",
   "settingsConfig.hideToolActivity": "Hide tool activity while working",
   "settingsConfig.hideToolActivityDesc": "Fold a running turn's tool calls into one Process details row, the same way a finished turn folds them. Expand the row to see each call and its result.",
   "settingsConfig.showToolCallsUnfolded": "Show tool calls outside Process details",

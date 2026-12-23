@@ -116,6 +116,7 @@ const RightPanel = dynamic(() => import("./RightPanel").then((m) => m.RightPanel
 });
 
 const TOOL_CALLS_COLLAPSED_STORAGE_KEY = "omp-web:tool-calls-collapsed";
+const COMPACT_PROCESS_DETAILS_STORAGE_KEY = "omp-web:compact-process-details";
 const HIDE_TOOL_ACTIVITY_STORAGE_KEY = "omp-web:hide-tool-activity";
 const NEVER_FOLD_ACTIVITY_STORAGE_KEY = "omp-web:never-fold-activity";
 const SHOW_TOOL_CALLS_UNFOLDED_STORAGE_KEY = "omp-web:show-tool-calls-unfolded";
@@ -224,6 +225,7 @@ export function AppShell({ appName }: { appName: string }) {
   const [mobileSidebarReady, setMobileSidebarReady] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState<number>(SIDEBAR_DEFAULT_WIDTH);
   const [toolCallsDefaultCollapsed, setToolCallsDefaultCollapsed] = useState(true);
+  const [compactProcessDetails, setCompactProcessDetails] = useState(false);
   const [hideToolActivity, setHideToolActivity] = useState(true);
   const [neverFoldActivity, setNeverFoldActivity] = useState(false);
   const [showToolCallsUnfolded, setShowToolCallsUnfolded] = useState(false);
@@ -262,6 +264,7 @@ export function AppShell({ appName }: { appName: string }) {
     setSidebarWidth(loadSidebarWidth());
     try {
       setToolCallsDefaultCollapsed(window.localStorage.getItem(TOOL_CALLS_COLLAPSED_STORAGE_KEY) !== "false");
+      setCompactProcessDetails(window.localStorage.getItem(COMPACT_PROCESS_DETAILS_STORAGE_KEY) === "true");
       setHideToolActivity(window.localStorage.getItem(HIDE_TOOL_ACTIVITY_STORAGE_KEY) !== "false");
       setNeverFoldActivity(window.localStorage.getItem(NEVER_FOLD_ACTIVITY_STORAGE_KEY) === "true");
       setShowToolCallsUnfolded(window.localStorage.getItem(SHOW_TOOL_CALLS_UNFOLDED_STORAGE_KEY) === "true");
@@ -277,6 +280,14 @@ export function AppShell({ appName }: { appName: string }) {
     setToolCallsDefaultCollapsed(collapsed);
     try {
       window.localStorage.setItem(TOOL_CALLS_COLLAPSED_STORAGE_KEY, String(collapsed));
+    } catch {
+      // The preference still applies for this page load.
+    }
+  }, []);
+  const handleCompactProcessDetailsChange = useCallback((enabled: boolean) => {
+    setCompactProcessDetails(enabled);
+    try {
+      window.localStorage.setItem(COMPACT_PROCESS_DETAILS_STORAGE_KEY, String(enabled));
     } catch {
       // The preference still applies for this page load.
     }
@@ -2320,6 +2331,8 @@ export function AppShell({ appName }: { appName: string }) {
             toolCallsDefaultCollapsed={toolCallsDefaultCollapsed}
             onToolCallsDefaultCollapsedChange={handleToolCallsDefaultCollapsedChange}
             hideToolActivity={hideToolActivity}
+            compactProcessDetails={compactProcessDetails}
+            onCompactProcessDetailsChange={handleCompactProcessDetailsChange}
             onHideToolActivityChange={handleHideToolActivityChange}
             neverFoldActivity={neverFoldActivity}
             onNeverFoldActivityChange={handleNeverFoldActivityChange}
@@ -2874,6 +2887,7 @@ export function AppShell({ appName }: { appName: string }) {
               onOpenProviders={() => setSettingsTab("providers")}
               toolCallsDefaultCollapsed={toolCallsDefaultCollapsed}
               hideToolActivity={hideToolActivity}
+              compactProcessDetails={compactProcessDetails}
               neverFoldActivity={neverFoldActivity}
               showToolCallsUnfolded={showToolCallsUnfolded}
               expandThinkingByDefault={expandThinkingByDefault}
