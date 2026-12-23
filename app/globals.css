@@ -2450,7 +2450,8 @@ html[data-touch-targets="accessible"] :is(.image-lightbox-stepper button, .image
   .composer-model-control > button > svg:last-child {
     display: none;
   }
-  .composer-toolbar > button:not(.composer-primary-action),
+  /* The tool preset is a text badge, not a 24px icon. */
+  .composer-toolbar > button:not(.composer-primary-action):has(svg),
   .composer-toolbar > div > button,
   .composer-toolbar > span {
     width: 24px !important;
@@ -4114,6 +4115,32 @@ html[data-touch-targets="accessible"] .right-panel-toolbar {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+@media (max-width: 640px), (pointer: coarse) {
+  /* Keep the transcript vertical. Wide code and tables pan independently. */
+  [data-selection-scope="chat"] {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+  }
+  :is(.chat-message, .markdown-body, .chat-input-shell) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  :is(.markdown-code-block, .markdown-table-wrap, .markdown-code-block > pre) {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+  }
+  .process-details-toggle { max-width: 100%; }
+  .process-details-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.5;
+  }
 }
 /* Terminal-like operation timeline: one quiet row per tool/thinking block. */
 .activity-row {
