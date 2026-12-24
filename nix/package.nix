@@ -24,6 +24,7 @@ let
       ../bunfig.toml
       ../instrumentation.node.ts
       ../package.json
+      ../omp-runner.json
       ../package-lock.json
       ../server
       ../tailwind.config.ts
@@ -38,7 +39,7 @@ buildNpmPackage (finalAttrs: {
   inherit src version;
 
   # Unverified: written without nix. Refresh npmDepsHash on a machine with nix (`nix build .#default` prints it).
-  npmDepsHash = "sha256-HxT+m6bI0I3t9sqsSgHun6oXve3WtIEmkFpCoBplrC4=";
+  npmDepsHash = "sha256-flUUXZnUadjrNUwpMy9vfnN32iUiZRQdtxTc5gSYiQU=";
 
   # npmPackFlags = [ "--ignore-scripts" ];
 
